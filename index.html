@@ -23,8 +23,12 @@
      that ignore or override CSS colours still draw it black */
   .t { position: absolute; white-space: nowrap; color: #000 !important;
        -webkit-text-fill-color: #000; forced-color-adjust: none; }
-  .zh { font-family: 'Noto Sans TC', sans-serif; line-height: 1.2; font-weight: 700; }
-  .en { font-family: 'Source Sans 3', 'Noto Sans TC', sans-serif; line-height: 1.2; font-weight: 600; }
+  /* Pi's own fonts first (the TV browser draws the Google fonts pale); Google fonts only as a backup */
+  .zh { font-family: 'Noto Sans CJK TC', 'Noto Sans CJK SC', 'Noto Sans CJK HK', 'WenQuanYi Zen Hei', 'Droid Sans Fallback', 'Noto Sans TC', sans-serif;
+        line-height: 1.2; font-weight: 700; }
+  .en { font-family: 'Noto Sans', 'DejaVu Sans', 'Liberation Sans', 'Noto Sans CJK TC', 'Source Sans 3', sans-serif;
+        line-height: 1.2; font-weight: 600; }
+  .ver { position: absolute; left: 8px; bottom: 6px; z-index: 9; font: 16px sans-serif; color: #999; }
   .en.wrap { white-space: normal; }
   .price { font-family: 'Noto Serif Display', 'Times New Roman', serif; font-weight: 800; font-stretch: 62.5%;
            line-height: 1; text-align: right; letter-spacing: -0.01em; }
@@ -49,7 +53,7 @@
 </style>
 </head>
 <body>
-<div id="stage"><div id="layer"></div><div class="offline-dot">●</div></div>
+<div id="stage"><div id="layer"></div><div class="offline-dot">●</div><div class="ver">v4</div></div>
 
 <script>
   // 👇 貼上你嘅 Apps Script 網頁應用程式網址（結尾係 /exec），保留前後嘅引號
@@ -67,34 +71,34 @@
              en:    { x: 50,  y: 216, w: 760, size: 27, color: WHITE, lines: 1 },
              price: { r: 1056, y: 208, size: 96, color: WHITE },
              stamp: { x: 470, y: 205 } },
-    baked: { zh:    { x: 50,  y: 415, w: 760, size: 40, weight: 700 },
-             en:    { x: 50,  y: 466, w: 760, size: 26.5, lines: 1 },
-             price: { r: 1056, y: 416, size: 96 },
+    baked: { zh:    { x: 50,  y: 415, w: 760, size: 40, weight: 700, color: DARK },
+             en:    { x: 50,  y: 466, w: 760, size: 26.5, lines: 1, color: DARK },
+             price: { r: 1056, y: 416, size: 96, color: DARK },
              stamp: { x: 600, y: 452 } },
-    combo: { price: { r: 1056, y: 577, size: 96 } },
+    combo: { price: { r: 1056, y: 577, size: 96, color: DARK } },
     opt1:  { icon:  { x: 18, y: 694, w: 78, h: 72 },
-             zh:    { x: 210, y: 690, w: 590, size: 40 },
-             en:    { x: 210, y: 739, w: 555, size: 26.5, lines: 2 },
+             zh:    { x: 210, y: 690, w: 590, size: 40, color: DARK },
+             en:    { x: 210, y: 739, w: 555, size: 26.5, lines: 2, color: DARK },
              stamp: { x: 640, y: 728 } },
     opt2:  { icon:  { x: 18, y: 801, w: 78, h: 72 },
-             zh:    { x: 210, y: 792, w: 590, size: 40 },
-             en:    { x: 210, y: 843, w: 555, size: 26.5, lines: 2 },
+             zh:    { x: 210, y: 792, w: 590, size: 40, color: DARK },
+             en:    { x: 210, y: 843, w: 555, size: 26.5, lines: 2, color: DARK },
              stamp: { x: 640, y: 832 } },
     opt3:  { icon:  { x: 18, y: 898, w: 78, h: 72 },
-             zh:    { x: 210, y: 892, w: 590, size: 40 },
-             en:    { x: 210, y: 940, w: 555, size: 26.5, lines: 2 },
+             zh:    { x: 210, y: 892, w: 590, size: 40, color: DARK },
+             en:    { x: 210, y: 940, w: 555, size: 26.5, lines: 2, color: DARK },
              stamp: { x: 640, y: 934 } },
     opt4:  { icon:  { x: 18, y: 995, w: 78, h: 72 },
-             zh:    { x: 210, y: 995, w: 590, size: 40 },
-             en:    { x: 210, y: 1045, w: 555, size: 26.5, lines: 2 },
+             zh:    { x: 210, y: 995, w: 590, size: 40, color: DARK },
+             en:    { x: 210, y: 1045, w: 555, size: 26.5, lines: 2, color: DARK },
              stamp: { x: 640, y: 1036 } },
-    fried: { zh:    { x: 50,  y: 1166, w: 600, size: 34.5, weight: 700 },
-             en:    { x: 50,  y: 1214, w: 600, size: 26.5, lines: 1 },
-             price: { r: 1056, y: 1159, size: 96 },
+    fried: { zh:    { x: 50,  y: 1166, w: 600, size: 34.5, weight: 700, color: DARK },
+             en:    { x: 50,  y: 1214, w: 600, size: 26.5, lines: 1, color: DARK },
+             price: { r: 1056, y: 1159, size: 96, color: DARK },
              stamp: { x: 420, y: 1210 } },
-    soup:  { zh:    { x: 50,  y: 1378, w: 370, size: 34.5, weight: 700 },
-             en:    { x: 50,  y: 1421, w: 390, size: 24, lines: 2, lh: 0.98 },
-             price: { r: 526, y: 1388, size: 64 },
+    soup:  { zh:    { x: 50,  y: 1378, w: 370, size: 34.5, weight: 700, color: DARK },
+             en:    { x: 50,  y: 1421, w: 390, size: 24, lines: 2, lh: 0.98, color: DARK },
+             price: { r: 526, y: 1388, size: 64, color: DARK },
              stamp: { x: 260, y: 1420 } }
   };
 
