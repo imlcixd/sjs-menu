@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
 <title>James' Cafe 雅膳坊 Menu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Source+Sans+3:wght@400;600&family=Noto+Serif+Display:wdth,wght@62.5,800&display=swap" rel="stylesheet">
@@ -17,8 +18,11 @@
     transform-origin: center center;
     background: #f4f1ea center / 100% 100% no-repeat;
   }
-  .t { position: absolute; white-space: nowrap; color: #000;
-       -webkit-text-fill-color: currentColor; -webkit-font-smoothing: antialiased; }
+  :root { color-scheme: only light; }
+  /* Text colour is also set per element in JS (fill + colour), so TV browsers
+     that ignore or override CSS colours still draw it black */
+  .t { position: absolute; white-space: nowrap; color: #000 !important;
+       -webkit-text-fill-color: #000; forced-color-adjust: none; }
   .zh { font-family: 'Noto Sans TC', sans-serif; line-height: 1.2; font-weight: 700; }
   .en { font-family: 'Source Sans 3', 'Noto Sans TC', sans-serif; line-height: 1.2; font-weight: 600; }
   .en.wrap { white-space: normal; }
@@ -57,7 +61,7 @@
      w = max width (text shrinks to fit), size = font size.
      If you move things in Canva, adjust the numbers here.
   ------------------------------------------------------------------ */
-  const DARK = '#1b1b1b', WHITE = '#ffffff';
+  const DARK = '#000000', WHITE = '#ffffff';
   const LAYOUT = {
     top:   { zh:    { x: 50,  y: 147, w: 760, size: 53, weight: 700, color: WHITE },
              en:    { x: 50,  y: 216, w: 760, size: 27, color: WHITE, lines: 1 },
@@ -114,7 +118,9 @@
     d.style.top = s.y + 'px';
     d.style.fontSize = s.size + 'px';
     if (s.weight) d.style.fontWeight = s.weight;
-    if (s.color) d.style.color = s.color;
+    const c = s.color || DARK;
+    d.style.setProperty('color', c, 'important');
+    d.style.setProperty('-webkit-text-fill-color', c, 'important');
     return d;
   }
 
