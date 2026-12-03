@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>James' Cafe 雅膳坊 Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Source+Sans+3:wght@400;600&family=Noto+Serif+Display:wdth,wght@62.5,800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+
+  /* 1080 x 1920 canvas = your Canva page, scaled to fit the TV */
+  #stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1080px; height: 1920px; overflow: hidden;
+    transform-origin: center center;
+    background: #f4f1ea center / 100% 100% no-repeat;
+  }
+  .t { position: absolute; white-space: nowrap; color: #1b1b1b; }
+  .zh { font-family: 'Noto Sans TC', sans-serif; line-height: 1.2; }
+  .en { font-family: 'Source Sans 3', 'Noto Sans TC', sans-serif; line-height: 1.2; }
+  .en.wrap { white-space: normal; }
+  .price { font-family: 'Noto Serif Display', 'Times New Roman', serif; font-weight: 800; font-stretch: 62.5%;
+           line-height: 1; text-align: right; letter-spacing: -0.01em; }
+  .icon { position: absolute; display: flex; align-items: center; justify-content: center; }
+  .icon img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .icon img + img { margin-left: -30%; }
+
+  /* Sold out */
+  .sold { opacity: .32; }
+  .sold.zh { text-decoration: line-through; text-decoration-thickness: 4px; }
+  .stamp {
+    position: absolute; transform: translate(-50%, -50%) rotate(-8deg); z-index: 5;
+    border: 6px solid #d62828; color: #d62828; background: rgba(255,255,255,.94);
+    padding: 2px 18px 4px; border-radius: 10px; white-space: nowrap;
+    font: 900 44px/1.15 'Noto Sans TC', sans-serif; letter-spacing: .08em;
+    box-shadow: 0 4px 12px rgba(0,0,0,.18);
+  }
+  .stamp small { font-size: 22px; letter-spacing: .12em; }
+
+  .offline-dot { display: none; position: absolute; right: 10px; bottom: 6px; z-index: 9; font: 18px sans-serif; color: #d62828; }
+  body.offline .offline-dot { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="layer"></div><div class="offline-dot">●</div></div>
+
+<script>
+  // 👇 貼上你嘅 Apps Script 網頁應用程式網址（結尾係 /exec），保留前後嘅引號
+  const API_URL = 'https://script.google.com/macros/s/AKfycby6Mk0RzTYvMBHIV7r0G8Am4-gR0kZwggFv5x35zlI132l3DyGIY8l_OvUxcm7Imd22XA/exec';
+
+  /* ------------------------------------------------------------------
+     LAYOUT – where each piece of text sits on your Canva design.
+     Units are px on a 1080 x 1920 page. x/y = top-left of the text,
+     w = max width (text shrinks to fit), size = font size.
+     If you move things in Canva, adjust the numbers here.
+  ------------------------------------------------------------------ */
+  const DARK = '#1b1b1b', WHITE = '#ffffff';
+  const LAYOUT = {
+    top:   { zh:    { x: 50,  y: 147, w: 760, size: 53, weight: 700, color: WHITE },
+             en:    { x: 50,  y: 216, w: 760, size: 27, color: WHITE, lines: 1 },
+             price: { r: 1056, y: 208, size: 96, color: WHITE },
+             stamp: { x: 470, y: 205 } },
+    baked: { zh:    { x: 50,  y: 405, w: 760, size: 40, weight: 700 },
+             en:    { x: 50,  y: 466, w: 760, size: 26.5, lines: 1 },
+             price: { r: 1056, y: 416, size: 96 },
+             stamp: { x: 600, y: 452 } },
+    combo: { price: { r: 1056, y: 577, size: 96 } },
+    opt1:  { icon:  { x: 18, y: 694, w: 78, h: 72 },
+             zh:    { x: 210, y: 682, w: 590, size: 40 },
+             en:    { x: 210, y: 739, w: 555, size: 26.5, lines: 2 },
+             stamp: { x: 640, y: 728 } },
+    opt2:  { icon:  { x: 18, y: 801, w: 78, h: 72 },
+             zh:    { x: 210, y: 786, w: 590, size: 40 },
+             en:    { x: 210, y: 843, w: 555, size: 26.5, lines: 2 },
+             stamp: { x: 640, y: 832 } },
+    opt3:  { icon:  { x: 18, y: 898, w: 78, h: 72 },
+             zh:    { x: 210, y: 888, w: 590, size: 40 },
+             en:    { x: 210, y: 945, w: 555, size: 26.5, lines: 2 },
+             stamp: { x: 640, y: 934 } },
+    opt4:  { icon:  { x: 18, y: 995, w: 78, h: 72 },
+             zh:    { x: 210, y: 990, w: 590, size: 40 },
+             en:    { x: 210, y: 1047, w: 555, size: 26.5, lines: 2 },
+             stamp: { x: 640, y: 1036 } },
+    fried: { zh:    { x: 50,  y: 1166, w: 600, size: 34.5, weight: 700 },
+             en:    { x: 50,  y: 1214, w: 600, size: 26.5, lines: 1 },
+             price: { r: 1056, y: 1159, size: 96 },
+             stamp: { x: 420, y: 1210 } },
+    soup:  { zh:    { x: 50,  y: 1383, w: 370, size: 34.5, weight: 700 },
+             en:    { x: 50,  y: 1421, w: 390, size: 24, lines: 2, lh: 0.98 },
+             price: { r: 526, y: 1388, size: 64 },
+             stamp: { x: 260, y: 1420 } }
+  };
+
+  let lastJson = '', rotate = 0, timer = null;
+
+  function fetchMenu() {
+    return new Promise(function (resolve, reject) {
+      if (window.google && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getMenu();
+      } else {
+        fetch(API_URL + '?format=json&t=' + Date.now()).then(r => r.json()).then(resolve, reject);
+      }
+    });
+  }
+
+  function el(cls, text, s) {
+    const d = document.createElement('div');
+    d.className = 't ' + cls;
+    d.textContent = text;
+    d.style.left = s.x + 'px';
+    d.style.top = s.y + 'px';
+    d.style.fontSize = s.size + 'px';
+    if (s.weight) d.style.fontWeight = s.weight;
+    if (s.color) d.style.color = s.color;
+    return d;
+  }
+
+  // Single line: shrink until it fits the width
+  function fitLine(d, s) {
+    let size = s.size;
+    while (d.scrollWidth > s.w && size > s.size * 0.6) { size -= 1; d.style.fontSize = size + 'px'; }
+  }
+  // Up to N lines: wrap inside the width; 2 lines get tighter spacing (like Canva),
+  // and the text shrinks only if it still needs more lines than allowed
+  function fitLines(d, s) {
+    const lines = s.lines || 1;
+    if (lines === 1) { fitLine(d, s); return; }
+    d.classList.add('wrap');
+    d.style.width = s.w + 'px';
+    let lh = s.lh || 1.2, size = s.size;
+    d.style.lineHeight = lh;
+    if (!s.lh && d.offsetHeight > size * 1.2 + 2) {          // wrapped: tighten and move up a little, like Canva
+      lh = s.lh2 || 0.98;
+      d.style.lineHeight = lh;
+      d.style.top = (s.y - (s.shift2 || 12)) + 'px';
+    }
+    while (d.offsetHeight > size * lh * lines + 2 && size > s.size * 0.6) { size -= 1; d.style.fontSize = size + 'px'; }
+  }
+
+  function render(data) {
+    rotate = parseInt((data.settings || {}).rotate, 10) || 0;
+    document.getElementById('stage').style.backgroundImage = data.bg ? 'url("' + data.bg + '")' : 'none';
+
+    const layer = document.getElementById('layer');
+    layer.innerHTML = '';
+    Object.keys(LAYOUT).forEach(function (slot) {
+      const L = LAYOUT[slot], it = (data.items || {})[slot];
+      if (!it) return;
+      const sold = it.soldOut ? ' sold' : '';
+
+      if (L.icon && it.icons && it.icons.length) {
+        const box = document.createElement('div');
+        box.className = 'icon' + sold;
+        Object.assign(box.style, { left: L.icon.x + 'px', top: L.icon.y + 'px', width: L.icon.w + 'px', height: L.icon.h + 'px' });
+        it.icons.forEach(function (u) { const img = new Image(); img.src = u; img.alt = ''; box.appendChild(img); });
+        layer.appendChild(box);
+      }
+      if (L.zh && it.zh) { const d = el('zh' + sold, it.zh, L.zh); layer.appendChild(d); fitLine(d, L.zh); }
+      if (L.en && it.en) { const d = el('en' + sold, it.en, L.en); layer.appendChild(d); fitLines(d, L.en); }
+      if (L.price && it.price) {
+        const d = el('price' + sold, it.price, L.price);
+        d.style.left = 'auto';
+        d.style.right = (1080 - L.price.r) + 'px';
+        layer.appendChild(d);
+      }
+      if (it.soldOut && L.stamp) {
+        const st = document.createElement('div');
+        st.className = 'stamp';
+        st.innerHTML = '售罄 <small>SOLD OUT</small>';
+        st.style.left = L.stamp.x + 'px';
+        st.style.top = L.stamp.y + 'px';
+        layer.appendChild(st);
+      }
+    });
+    fitStage();
+  }
+
+  function fitStage() {
+    const sideways = Math.abs(rotate) === 90;
+    const w = sideways ? 1920 : 1080, h = sideways ? 1080 : 1920;
+    const scale = Math.min(window.innerWidth / w, window.innerHeight / h);
+    document.getElementById('stage').style.transform =
+      'translate(-50%, -50%) rotate(' + rotate + 'deg) scale(' + scale + ')';
+  }
+
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(load, ms); }
+
+  function load() {
+    fetchMenu().then(function (data) {
+      document.body.classList.remove('offline');
+      const json = JSON.stringify(data);
+      if (json !== lastJson) {
+        lastJson = json;
+        render(data);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(data); });
+      }
+      schedule((parseInt(data.settings.refresh_seconds, 10) || 20) * 1000);
+    }).catch(function () {
+      document.body.classList.add('offline');     // keep the last menu on screen
+      schedule(30000);
+    });
+  }
+
+  window.addEventListener('resize', fitStage);
+  fitStage();
+  load();
+</script>
+</body>
+</html>
