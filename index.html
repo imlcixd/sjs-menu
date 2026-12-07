@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="only light">
 <title>St James' Cafe 雅膳坊 每日餐單</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Source+Sans+3:wght@400;600&family=Noto+Serif+Display:wdth,wght@62.5,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Source+Sans+3:wght@400;600&family=Noto+Serif+Display:wdth,wght@62.5,800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
@@ -30,6 +30,8 @@
         line-height: 1.2; font-weight: 600; }
   .ver { position: absolute; left: 8px; bottom: 6px; z-index: 9; font: 16px sans-serif; color: #999; }
   .en.wrap { white-space: normal; }
+  /* Real bold Chinese from Google Fonts (used when it loads on the TV) */
+  .zh.webfont { font-family: 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif; }
   .price { font-family: 'Noto Serif Display', 'Times New Roman', serif; font-weight: 800; font-stretch: 62.5%;
            line-height: 1; text-align: right; letter-spacing: -0.01em; }
   .icon { position: absolute; display: flex; align-items: center; justify-content: center; }
@@ -53,7 +55,7 @@
 </style>
 </head>
 <body>
-<div id="stage"><div id="layer"></div><div class="offline-dot">●</div><div class="ver">v6</div></div>
+<div id="stage"><div id="layer"></div><div class="offline-dot">●</div><div class="ver" id="ver">v7</div></div>
 
 <script>
   // 👇 貼上你嘅 Apps Script 網頁應用程式網址（結尾係 /exec），保留前後嘅引號
@@ -70,14 +72,18 @@
   /* ------------------------------------------------------------------
      CHINESE BOLD – the Pi/Anthias has no bold Chinese font, so we draw an
      outline in the same colour around each character to thicken it.
-     0 = off, 1 = medium, 1.5–2 = heavy. A section can override it with
-     bold: in LAYOUT below (the top banner uses 1.8).
+     0 = off, 1 = light, 2 = medium, 3 = heavy. A section can override it with
+     bold: in LAYOUT below (the top banner uses 2.5).
      Test without editing code by adding it to the URL, e.g.  ?bold=1.5
   ------------------------------------------------------------------ */
   const Q = new URLSearchParams(location.search);
-  const ZH_BOLD = Q.get('bold') !== null ? parseFloat(Q.get('bold')) : 1.2;
+  const ZH_BOLD = Q.get('bold') !== null ? parseFloat(Q.get('bold')) : 2;
+  // Plan A: load the real bold Chinese font (Noto Sans TC) from Google Fonts.
+  // Plan B: if it can't load, draw the outline instead. ?font=pi forces plan B.
+  // The corner label shows which one the TV is using: "v7 web" or "v7 pi".
+  let ZH_WEB = false;
   const LAYOUT = {
-    top:   { zh:    { x: 50,  y: 150, w: 760, size: 60, weight: 900, bold: 1.8, color: WHITE },
+    top:   { zh:    { x: 50,  y: 150, w: 760, size: 60, weight: 900, bold: 2.5, color: WHITE },
              en:    { x: 50,  y: 220, w: 760, size: 24, color: WHITE, lines: 1 },
              price: { r: 1056, y: 208, size: 96, color: WHITE },
              stamp: { x: 470, y: 205 } },
@@ -87,20 +93,20 @@
              stamp: { x: 600, y: 452 } },
     combo: { price: { r: 1056, y: 577, size: 96, color: DARK } },
     opt1:  { icon:  { x: 18, y: 694, w: 78, h: 72 },
-             zh:    { x: 210, y: 680, w: 590, size: 50, color: DARK },
-             en:    { x: 210, y: 748, w: 555, size: 22, lines: 2, color: DARK },
+             zh:    { x: 210, y: 685, w: 590, size: 50, color: DARK },
+             en:    { x: 210, y: 745, w: 555, size: 22, lines: 2, color: DARK },
              stamp: { x: 640, y: 728 } },
     opt2:  { icon:  { x: 18, y: 801, w: 78, h: 72 },
-             zh:    { x: 210, y: 792, w: 590, size: 50, color: DARK },
+             zh:    { x: 210, y: 794, w: 590, size: 50, color: DARK },
              en:    { x: 210, y: 850, w: 555, size: 22, lines: 2, color: DARK },
              stamp: { x: 640, y: 832 } },
     opt3:  { icon:  { x: 18, y: 898, w: 78, h: 72 },
-             zh:    { x: 210, y: 890, w: 590, size: 50, color: DARK },
+             zh:    { x: 210, y: 893, w: 590, size: 50, color: DARK },
              en:    { x: 210, y: 945, w: 590, size: 22, lines: 2, color: DARK },
              stamp: { x: 640, y: 934 } },
     opt4:  { icon:  { x: 18, y: 993, w: 78, h: 72 },
-             zh:    { x: 210, y: 995, w: 590, size: 50, color: DARK },
-             en:    { x: 210, y: 1045, w: 555, size: 22, lines: 2, color: DARK },
+             zh:    { x: 210, y: 993, w: 590, size: 50, color: DARK },
+             en:    { x: 210, y: 1047, w: 555, size: 22, lines: 2, color: DARK },
              stamp: { x: 640, y: 1036 } },
     fried: { zh:    { x: 50,  y: 1165, w: 600, size: 50, weight: 700, color: DARK },
              en:    { x: 50,  y: 1225, w: 600, size: 22, lines: 1, color: DARK },
@@ -136,11 +142,10 @@
     d.style.setProperty('color', c, 'important');
     d.style.setProperty('-webkit-text-fill-color', c, 'important');
     if (/\bzh\b/.test(cls)) {
-      const b = Q.get('bold') !== null ? ZH_BOLD : (s.bold != null ? s.bold : ZH_BOLD);
-      if (b > 0) {
-        d.style.setProperty('-webkit-text-stroke', b + 'px ' + c);
-        d.style.setProperty('paint-order', 'stroke fill');
-      }
+      if (ZH_WEB) d.classList.add('webfont');
+      // outline only when the real bold font didn't load (or ?bold= is in the URL)
+      const b = Q.get('bold') !== null ? ZH_BOLD : (ZH_WEB ? 0 : (s.bold != null ? s.bold : ZH_BOLD));
+      if (b > 0) d.style.setProperty('-webkit-text-stroke', b + 'px ' + c);
     }
     return d;
   }
@@ -231,9 +236,23 @@
     });
   }
 
+  function loadWebFont() {
+    if (Q.get('font') === 'pi' || !document.fonts || !document.fonts.load) return Promise.resolve(false);
+    const tryLoad = Promise.all([
+      document.fonts.load('700 50px "Noto Sans TC"', '雅膳坊飯麵湯'),
+      document.fonts.load('900 60px "Noto Sans TC"', '雅膳坊飯麵湯')
+    ]).then(function (r) { return r[0].length > 0; }, function () { return false; });
+    const timeout = new Promise(function (res) { setTimeout(function () { res(false); }, 8000); });
+    return Promise.race([tryLoad, timeout]);
+  }
+
   window.addEventListener('resize', fitStage);
   fitStage();
-  load();
+  loadWebFont().then(function (ok) {
+    ZH_WEB = ok;
+    document.getElementById('ver').textContent = 'v7 ' + (ok ? 'web' : 'pi');
+    load();
+  });
 </script>
 </body>
 </html>
