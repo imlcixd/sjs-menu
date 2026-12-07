@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雅膳坊 餐單管理</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #fff; --ink: #1d1d1b; --muted: #5b5b57; --line: #e3ded3;
+    --green: #2f6b47; --green-soft: #e6f0e9;
+    --red: #c62828; --red-soft: #fdecec;
+    --amber: #a85f00; --amber-soft: #fff4e0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.5 'Noto Sans TC', sans-serif; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* PIN screen */
+  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 40px; width: 100%; max-width: 420px; text-align: center; }
+  .login-card h1 { margin: 0 0 4px; font-size: 30px; }
+  .login-card p { margin: 0 0 24px; color: var(--muted); }
+  .login-card label { display: block; text-align: left; font-weight: 700; margin-bottom: 8px; }
+  .pin { width: 100%; font-size: 32px; letter-spacing: .4em; text-align: center; padding: 12px; border: 2px solid var(--line); border-radius: 12px; }
+  .pin:focus { outline: 3px solid var(--green-soft); border-color: var(--green); }
+  .err { color: var(--red); font-weight: 700; min-height: 1.5em; margin: 12px 0 0; }
+
+  /* Buttons */
+  .btn { border: 2px solid transparent; border-radius: 12px; padding: 10px 20px; font-weight: 700; min-height: 48px; }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: #255a3b; }
+  .btn-ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+  .btn-ghost:hover { border-color: #c9c2b3; }
+  .btn-sold { background: #fff; border-color: var(--red); color: var(--red); min-width: 150px; }
+  .btn-sold:hover { background: var(--red-soft); }
+  .btn-sold.on { background: var(--red); color: #fff; }
+  .btn-swap { background: #fff; border-color: var(--amber); color: var(--amber); }
+  .btn-swap:hover { background: var(--amber-soft); }
+  .btn-link { background: none; border: 0; color: var(--green); text-decoration: underline; padding: 8px 4px; min-height: 0; font-weight: 500; }
+  .btn[disabled] { opacity: .55; cursor: wait; }
+  .btn-block { width: 100%; margin-top: 16px; }
+
+  /* Layout */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #fff; }
+  .top-inner { max-width: 1400px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 24px; }
+  .today { font-size: 20px; font-weight: 700; color: #f0e3c0; }
+  .top .spacer { flex: 1; }
+  .top .btn-ghost { background: transparent; color: #fff; border-color: #55554f; min-height: 40px; padding: 6px 14px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px 28px 60px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .col-main { flex: 999 1 640px; min-width: 0; }
+  .col-side { flex: 1 1 380px; max-width: 440px; display: flex; flex-direction: column; gap: 20px; }
+
+  .datebox { background: var(--card); border: 3px solid var(--green); border-radius: 16px; padding: 18px 22px; margin-bottom: 20px; }
+  .datebox.bad { border-color: var(--red); background: var(--red-soft); }
+  .datebox .lbl { font-size: 16px; font-weight: 700; color: var(--muted); }
+  .datebox .big { font-size: 40px; font-weight: 900; line-height: 1.2; }
+  .datebox .chk { font-size: 19px; font-weight: 700; color: var(--green); margin-top: 4px; }
+  .datebox.bad .chk { color: var(--red); }
+  .datebox .sub { font-size: 16px; color: var(--muted); margin-top: 6px; }
+
+  h2 { font-size: 22px; margin: 28px 0 12px; }
+  h2:first-child { margin-top: 0; }
+  h2 small { font-size: 16px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+
+  /* Dish cards */
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+  .card.is-sold { border-color: var(--red); background: #fffafa; }
+  .card.is-swap { border-color: var(--amber); }
+  .row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .label { display: inline-block; font-size: 15px; font-weight: 700; color: var(--green); background: var(--green-soft); border-radius: 999px; padding: 2px 12px; margin-bottom: 6px; }
+  .icon { width: 64px; height: 64px; flex: none; border-radius: 12px; background: #faf8f3; display: flex; align-items: center; justify-content: center; }
+  .icon img { max-width: 52px; max-height: 52px; }
+  .dish { flex: 1; min-width: 220px; }
+  .dish .zh { font-size: 28px; font-weight: 900; line-height: 1.25; }
+  .dish .en { color: var(--muted); }
+  .dish .was { font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .dish .was s { color: #8a8a85; }
+  .tag { display: inline-block; font-size: 14px; font-weight: 700; border-radius: 6px; padding: 1px 8px; margin-left: 8px; vertical-align: middle; }
+  .tag-sold { background: var(--red); color: #fff; }
+  .tag-swap { background: var(--amber); color: #fff; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .empty { color: var(--muted); font-style: italic; }
+
+  /* Baked card */
+  .baked { border-color: var(--green); }
+  .baked-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  .field label { display: block; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .field input { width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 10px; font-size: 20px; }
+  .field input:focus { outline: 3px solid var(--green-soft); border-color: var(--green); }
+  .form-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+  /* Swap form */
+  .swap-form { margin-top: 16px; padding-top: 16px; border-top: 2px dashed var(--line); }
+  .swap-form .baked-form { margin-top: 0; }
+  .picker-title { font-weight: 700; font-size: 16px; margin: 16px 0 6px; }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 6px 8px; width: 84px; text-align: center; font-size: 15px; }
+  .pick img { width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto 2px; }
+  .pick.sel { border-color: var(--green); background: var(--green-soft); font-weight: 700; }
+
+  /* Side */
+  .panel { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  .panel h3 { margin: 0 0 10px; font-size: 20px; }
+  .preview-wrap { width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; background: #000; }
+  .preview-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .note { font-size: 15px; color: var(--muted); margin: 8px 0 0; }
+  ol.steps { margin: 0; padding-left: 1.4em; }
+  ol.steps li { margin-bottom: 10px; }
+  ol.steps a { color: var(--green); font-weight: 700; }
+
+  /* Toast */
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 12px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 20; }
+  #toast.error { background: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<section id="login">
+  <form class="login-card" id="loginForm">
+    <h1>雅膳坊 餐單管理</h1>
+    <p>James' Cafe · 電視餐單</p>
+    <label for="pin">請輸入 PIN 碼</label>
+    <input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button class="btn btn-primary btn-block" type="submit" id="loginBtn">登入</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</section>
+
+<!-- App -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="top-inner">
+      <h1>雅膳坊 餐單管理</h1>
+      <span class="today" id="today"></span>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost" type="button" id="reloadBtn">重新整理</button>
+      <button class="btn btn-ghost" type="button" id="logoutBtn">登出</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="col-main">
+      <div class="datebox" id="datebox" role="status"></div>
+
+      <div id="closed" class="panel hidden"><h3>今日休息</h3><p class="note">星期六、日冇餐單。星期一朝早會自動顯示新一週。</p></div>
+
+      <div id="dayArea">
+        <h2>今日焗飯 <small>每日喺度改，電視大約 5 秒後更新</small></h2>
+        <div id="bakedCard"></div>
+
+        <h2>今日菜式 <small>賣晒撳「售罄」；要轉另一道菜撳「換菜」</small></h2>
+        <div id="cards"></div>
+
+        <div class="form-actions">
+          <button class="btn btn-ghost" type="button" id="clearAllBtn">清除今日所有售罄同換菜</button>
+        </div>
+        <p class="note">每朝 5 點會自動清除售罄同換菜。</p>
+      </div>
+    </div>
+
+    <aside class="col-side">
+      <div class="panel">
+        <h3>電視畫面預覽</h3>
+        <div class="preview-wrap"><iframe src="./" title="電視畫面預覽" loading="lazy"></iframe></div>
+        <p class="note">同電視顯示一樣，每 5 秒更新。</p>
+      </div>
+
+      <div class="panel">
+        <h3>每週流程（星期四／五）</h3>
+        <ol class="steps">
+          <li>喺 Google Sheet <a id="linkInput" href="#" target="_blank" rel="noopener">「輸入」</a> 打好<b>下星期</b>嘅餐單，記得改埋<b>日期</b>（例如 2026年12月14日至18日）。</li>
+          <li>喺 <a id="linkIcon" href="#" target="_blank" rel="noopener">「2餸Icon」</a> 揀下星期兩餸飯嘅 icon（雞、豬、魚、素⋯）。</li>
+          <li>用 Canva「大量建立」整下星期嘅 poster（同平時一樣）。</li>
+          <li>唔使理電視：<b>星期一朝早 5 點</b>會自動轉做新一週。</li>
+        </ol>
+        <p class="note">改「輸入」做下星期餐單，唔會影響今個星期電視顯示。</p>
+      </div>
+
+      <div class="panel">
+        <h3>今個星期餐單有改動？</h3>
+        <p class="note" style="margin-top:0">如果你改咗「輸入」入面<b>今個星期</b>嘅菜（未開始打下星期），撳下面個掣，電視就會用最新版本。</p>
+        <button class="btn btn-ghost btn-block" type="button" id="refreshWeekBtn">更新本週電視餐單</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+  // 同 index.html 用同一條 Apps Script 網址
+  const API_URL = 'https://script.google.com/macros/s/AKfycby6Mk0RzTYvMBHIV7r0G8Am4-gR0kZwggFv5x35zlI132l3DyGIY8l_OvUxcm7Imd22XA/exec';
+
+  const ZH_DOW = ['日', '一', '二', '三', '四', '五', '六'];
+  const ORDER = ['top', 'opt1', 'opt2', 'opt3', 'opt4', 'fried', 'soup'];
+  const LABELS = { top: '廚師推介', opt1: '兩餸飯 ①', opt2: '兩餸飯 ②', opt3: '兩餸飯 ③', opt4: '兩餸飯 ④ (素)', fried: '炒粉麵', soup: '是日例湯', baked: '焗飯' };
+  const HAS_ICON = { opt1: 1, opt2: 1, opt3: 1, opt4: 1 };
+
+  let PIN = '', state = null, openSwap = null, swapDraft = {}, busy = false, confirmClear = false;
+
+  /* ---------- storage (remember PIN on this computer) ---------- */
+  function saveLocal(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+  function loadLocal(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+
+  /* ---------- API ---------- */
+  async function api(body) {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, body)) });
+    return res.json();
+  }
+
+  async function act(body, okMsg, btn) {
+    if (busy) return;
+    busy = true;
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = '儲存中⋯'; }
+    try {
+      const out = await api(body);
+      if (out.badPin) { logout(out.error); return; }
+      if (out.rows) state = out;
+      if (!out.ok) toast(out.error || '出錯', true);
+      else toast(out.message || okMsg);
+      render();
+    } catch (e) {
+      toast('連接唔到，請檢查網絡再試', true);
+      if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+    } finally { busy = false; }
+  }
+
+  /* ---------- login ---------- */
+  document.getElementById('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    PIN = document.getElementById('pin').value.trim();
+    btn.disabled = true; btn.textContent = '登入中⋯';
+    document.getElementById('loginErr').textContent = '';
+    try {
+      const out = await api({ action: 'get' });
+      if (!out.ok) { document.getElementById('loginErr').textContent = out.error || '登入失敗'; return; }
+      saveLocal('sjsPin', PIN);
+      state = out; showApp();
+    } catch (err) {
+      document.getElementById('loginErr').textContent = '連接唔到，請檢查網絡再試';
+    } finally { btn.disabled = false; btn.textContent = '登入'; }
+  });
+
+  function showApp() {
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    render();
+  }
+  function logout(msg) {
+    saveLocal('sjsPin', '');
+    PIN = ''; state = null;
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('login').classList.remove('hidden');
+    document.getElementById('pin').value = '';
+    document.getElementById('loginErr').textContent = msg || '';
+  }
+  document.getElementById('logoutBtn').onclick = function () { logout(); };
+  document.getElementById('reloadBtn').onclick = function () { openSwap = null; act({ action: 'get' }, '已更新'); };
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function iconUrl(name) {
+    if (!name || !state) return '';
+    const first = String(name).split(/[,，\s]+/)[0];
+    const hit = state.icons.find(i => i.name === first || i.name.toLowerCase() === first.toLowerCase());
+    return hit ? hit.url : '';
+  }
+  function rowOf(slot) { return (state.rows || []).find(r => r.slot === slot); }
+  function shown(r) {
+    const swapped = !!r.swap.zh;
+    return { zh: swapped ? r.swap.zh : r.planned.zh, en: swapped ? r.swap.en : r.planned.en, icon: r.swap.icon || r.planned.icon, swapped: swapped };
+  }
+
+  let toastTimer = null;
+  function toast(msg, isErr) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = isErr ? 'error' : '';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), isErr ? 5000 : 2500);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    if (!state) return;
+    const d = state.date;
+    document.getElementById('today').textContent = d.m + '月' + d.d + '日 星期' + ZH_DOW[d.dow];
+
+    // date check banner
+    const c = state.check || {};
+    const nextWeek = state.inputWeek && state.inputWeek !== state.tvWeek;
+    const box = document.getElementById('datebox');
+    box.className = 'datebox' + (c.ok === false ? ' bad' : '');
+    box.innerHTML = '<div class="lbl">今日餐單</div>' +
+      '<div class="big">' + d.y + '年' + d.m + '月' + d.d + '日 星期' + ZH_DOW[d.dow] + '</div>' +
+      '<div class="chk">' + esc(c.sourceLine || '') + '</div>' +
+      (nextWeek && c.weekOk ? '<div class="sub">「輸入」已經打緊下星期（' + esc(state.inputWeek) + '），電視唔受影響。</div>' : '');
+
+    document.getElementById('closed').classList.toggle('hidden', state.weekday);
+    document.getElementById('dayArea').classList.toggle('hidden', !state.weekday);
+
+    // links to sheet
+    if (state.sheetUrl) {
+      document.getElementById('linkInput').href = state.sheetUrl;
+      document.getElementById('linkIcon').href = state.sheetUrl;
+    }
+
+    renderBaked();
+    document.getElementById('cards').innerHTML = ORDER.map(slot => rowOf(slot)).filter(Boolean).map(cardHtml).join('');
+    bindCards();
+
+    const cb = document.getElementById('clearAllBtn');
+    cb.textContent = confirmClear ? '確定？再撳一次清除全部' : '清除今日所有售罄同換菜';
+  }
+
+  function renderBaked() {
+    const r = rowOf('baked');
+    const box = document.getElementById('bakedCard');
+    if (!r) { box.innerHTML = ''; return; }
+    const s = shown(r);
+    box.innerHTML =
+      '<div class="card baked' + (r.soldOut ? ' is-sold' : '') + '">' +
+        '<div class="row">' +
+          '<div class="dish"><span class="label">電視而家顯示</span>' +
+            '<div class="zh">' + (s.zh ? esc(s.zh) : '<span class="empty">（未有焗飯）</span>') +
+              (r.soldOut ? '<span class="tag tag-sold">售罄</span>' : '') + '</div>' +
+            '<div class="en">' + esc(s.en) + '</div>' +
+            (s.swapped && r.planned.zh ? '<div class="was">週餐單原本係：' + esc(r.planned.zh) + '</div>' : '') +
+          '</div>' +
+          '<div class="actions"><button class="btn btn-sold' + (r.soldOut ? ' on' : '') + '" type="button" data-sold="baked">' +
+            (r.soldOut ? '✓ 已售罄（撳取消）' : '售罄') + '</button></div>' +
+        '</div>' +
+        '<form class="baked-form" id="bakedForm">' +
+          '<div class="field"><label for="bakedZh">今日焗飯（中文）</label><input id="bakedZh" value="' + esc(r.swap.zh) + '" placeholder="' + esc(r.planned.zh || '例如：焗鮮茄菠蘿豬扒飯') + '"></div>' +
+          '<div class="field"><label for="bakedEn">English</label><input id="bakedEn" value="' + esc(r.swap.en) + '" placeholder="' + esc(r.planned.en || 'e.g. Baked Pork Chop Rice') + '"></div>' +
+        '</form>' +
+        '<div class="form-actions">' +
+          '<button class="btn btn-primary" type="button" id="bakedSave">儲存今日焗飯</button>' +
+          (s.swapped ? '<button class="btn btn-ghost" type="button" id="bakedReset">用返週餐單嘅焗飯</button>' : '') +
+        '</div>' +
+      '</div>';
+    document.getElementById('bakedSave').onclick = function () {
+      const zh = document.getElementById('bakedZh').value.trim();
+      const en = document.getElementById('bakedEn').value.trim();
+      if (!zh) { toast('請先打中文名', true); return; }
+      act({ action: 'swap', slot: 'baked', zh: zh, en: en, icon: '' }, '今日焗飯已更新', this);
+    };
+    const rb = document.getElementById('bakedReset');
+    if (rb) rb.onclick = function () { act({ action: 'unswap', slot: 'baked' }, '已用返週餐單嘅焗飯', this); };
+    box.querySelector('[data-sold]').onclick = function () { act({ action: 'sold', slot: 'baked', value: !r.soldOut }, r.soldOut ? '已取消售罄' : '已設為售罄', this); };
+  }
+
+  function cardHtml(r) {
+    const s = shown(r);
+    const url = HAS_ICON[r.slot] ? iconUrl(s.icon) : '';
+    const isOpen = openSwap === r.slot;
+    return '<div class="card' + (r.soldOut ? ' is-sold' : '') + (s.swapped ? ' is-swap' : '') + '" data-slot="' + r.slot + '">' +
+      '<div class="row">' +
+        (HAS_ICON[r.slot] ? '<div class="icon">' + (url ? '<img src="' + esc(url) + '" alt="' + esc(s.icon) + '">' : '') + '</div>' : '') +
+        '<div class="dish"><span class="label">' + esc(LABELS[r.slot] || r.label) + '</span>' +
+          '<div class="zh">' + (s.zh ? esc(s.zh) : '<span class="empty">（今日冇）</span>') +
+            (r.soldOut ? '<span class="tag tag-sold">售罄</span>' : '') +
+            (s.swapped ? '<span class="tag tag-swap">已換菜</span>' : '') + '</div>' +
+          '<div class="en">' + esc(s.en) + '</div>' +
+          (s.swapped ? '<div class="was">原本：<s>' + esc(r.planned.zh) + '</s></div>' : '') +
+        '</div>' +
+        '<div class="actions">' +
+          '<button class="btn btn-sold' + (r.soldOut ? ' on' : '') + '" type="button" data-act="sold">' + (r.soldOut ? '✓ 已售罄（撳取消）' : '售罄') + '</button>' +
+          '<button class="btn btn-swap" type="button" data-act="swap">' + (isOpen ? '收起' : '換菜') + '</button>' +
+          (s.swapped ? '<button class="btn btn-ghost" type="button" data-act="unswap">還原</button>' : '') +
+        '</div>' +
+      '</div>' +
+      (isOpen ? swapFormHtml(r) : '') +
+    '</div>';
+  }
+
+  function swapFormHtml(r) {
+    const d = swapDraft;
+    let picker = '';
+    if (HAS_ICON[r.slot]) {
+      picker = '<div class="picker-title">揀 icon</div><div class="picker">' +
+        '<button type="button" class="pick' + (!d.icon ? ' sel' : '') + '" data-icon="">唔換<br>icon</button>' +
+        state.icons.map(i => '<button type="button" class="pick' + (d.icon === i.name ? ' sel' : '') + '" data-icon="' + esc(i.name) + '">' +
+          '<img src="' + esc(i.url) + '" alt="">' + esc(i.name) + '</button>').join('') +
+      '</div>';
+    }
+    return '<div class="swap-form">' +
+      '<div class="baked-form">' +
+        '<div class="field"><label>新菜（中文）</label><input data-f="zh" value="' + esc(d.zh || '') + '" placeholder="例如：豉油雞"></div>' +
+        '<div class="field"><label>English</label><input data-f="en" value="' + esc(d.en || '') + '" placeholder="e.g. Soy Sauce Chicken"></div>' +
+      '</div>' + picker +
+      '<div class="form-actions">' +
+        '<button class="btn btn-primary" type="button" data-act="saveSwap">儲存換菜</button>' +
+        '<button class="btn btn-ghost" type="button" data-act="cancel">取消</button>' +
+      '</div>' +
+      '<p class="note">儲存之後如果之前剔咗「售罄」，記得撳一下取消。</p>' +
+    '</div>';
+  }
+
+  function bindCards() {
+    document.querySelectorAll('#cards .card').forEach(function (card) {
+      const slot = card.dataset.slot, r = rowOf(slot);
+      card.querySelectorAll('[data-act]').forEach(function (b) {
+        b.onclick = function () {
+          const a = b.dataset.act;
+          if (a === 'sold') act({ action: 'sold', slot: slot, value: !r.soldOut }, r.soldOut ? '已取消售罄' : '已設為售罄', b);
+          if (a === 'unswap') act({ action: 'unswap', slot: slot }, '已還原', b);
+          if (a === 'swap') {
+            openSwap = openSwap === slot ? null : slot;
+            swapDraft = { zh: r.swap.zh, en: r.swap.en, icon: r.swap.icon };
+            render();
+            const f = document.querySelector('[data-slot="' + slot + '"] [data-f="zh"]'); if (f) f.focus();
+          }
+          if (a === 'cancel') { openSwap = null; render(); }
+          if (a === 'saveSwap') {
+            if (!swapDraft.zh || !swapDraft.zh.trim()) { toast('請先打新菜中文名', true); return; }
+            openSwap = null;
+            act({ action: 'swap', slot: slot, zh: swapDraft.zh.trim(), en: (swapDraft.en || '').trim(), icon: swapDraft.icon || '' }, '已換菜', b);
+          }
+        };
+      });
+      card.querySelectorAll('[data-f]').forEach(function (inp) {
+        inp.oninput = function () { swapDraft[inp.dataset.f] = inp.value; };
+      });
+      card.querySelectorAll('[data-icon]').forEach(function (p) {
+        p.onclick = function () {
+          swapDraft.icon = p.dataset.icon;
+          card.querySelectorAll('[data-icon]').forEach(x => x.classList.toggle('sel', x === p));
+        };
+      });
+    });
+  }
+
+  document.getElementById('clearAllBtn').onclick = function () {
+    if (!confirmClear) { confirmClear = true; render(); setTimeout(() => { confirmClear = false; render(); }, 5000); return; }
+    confirmClear = false;
+    act({ action: 'clearAll' }, '已清除', this);
+  };
+  document.getElementById('refreshWeekBtn').onclick = function () { act({ action: 'refreshWeek' }, '已更新', this); };
+
+  // Keep in sync if someone else changes things (skip while typing)
+  setInterval(function () {
+    if (!state || busy || openSwap || document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    api({ action: 'get' }).then(out => { if (out.ok) { state = out; render(); } }).catch(() => {});
+  }, 30000);
+
+  // Auto-login with the remembered PIN
+  (function () {
+    const saved = loadLocal('sjsPin');
+    if (!saved) { document.getElementById('pin').focus(); return; }
+    PIN = saved;
+    api({ action: 'get' }).then(function (out) {
+      if (out.ok) { state = out; showApp(); } else logout(out.badPin ? '' : out.error);
+    }).catch(function () { logout('連接唔到，請檢查網絡再試'); });
+  })();
+</script>
+</body>
+</html>
